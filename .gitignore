@@ -1,0 +1,24 @@
+.data*/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+
+# Local herd data, exports, credentials, and working notes
+*.xlsx
+*.xls
+*.csv
+*.sqlite*
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+password.txt
+*.pem
+*.key
+*.log
+backups/
+exports/
+Memo.md
+ToDo.md
