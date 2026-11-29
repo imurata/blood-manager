@@ -158,6 +158,24 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.request('/api/logout',{},cookie)[0],200)
         self.assertEqual(self.request('/api/horses',cookie=cookie)[0],401)
 
+    def test_mcp_endpoint_is_opt_in_and_only_accepts_explicit_names(self):
+        _, _, headers = self.request('/api/login', {'password': 'test-password-only'})
+        cookie = headers['Set-Cookie'].split(';')[0]
+        with patch.dict('os.environ', {'BLOOD_MCP_ENABLED': '0'}):
+            # API requests are loopback; the module's enabled gate precedes network setup.
+            self.assertEqual(self.request('/api/mcp/check-breeding',
+                {'sire_name': 'S', 'dam_name': 'D'}, cookie)[0], 400)
+        with patch.object(server.mcp_reference, 'check_breeding') as lookup:
+            self.assertEqual(self.request('/api/mcp/check-breeding',
+                {'sire_name': 'S', 'dam_name': 'D', 'notes': 'private'}, cookie)[0], 400)
+            lookup.assert_not_called()
+            lookup.return_value = {'cached': True, 'result': {'content': []}}
+            status, result, _ = self.request('/api/mcp/check-breeding',
+                {'sire_name': 'Public Sire', 'dam_name': 'Public Dam'}, cookie)
+            self.assertEqual(status, 200)
+            self.assertTrue(result['cached'])
+            lookup.assert_called_once_with(server.DATA, 'Public Sire', 'Public Dam')
+
     def test_external_catalog_refresh_is_removed(self):
         _, _, headers = self.request('/api/login', {'password': 'test-password-only'})
         cookie = headers['Set-Cookie'].split(';')[0]

@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 from importer import parse_workbook
 import catalog
+import mcp_reference
 from breeding import Engine, FACTORS
 
 ROOT = Path(__file__).resolve().parent
@@ -166,9 +167,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/catalog':
                 snapshot = catalog.load(DATA)
                 if not snapshot:
-                    return self.send(200, {'available': False, 'horses': [], 'source': 'local'})
+                    return self.send(200, {'available': False, 'horses': [], 'source': 'local', 'mcp_enabled': mcp_reference.enabled()})
                 factor_map = {a['NAME']: [f for f, value in zip(FACTORS, a.get('CROSS', [])) if value] for a in snapshot['data']['ancestor']}
-                return self.send(200, {'available': True, 'source': snapshot['source'], 'fetched_at': snapshot['fetched_at'],
+                return self.send(200, {'available': True, 'mcp_enabled': mcp_reference.enabled(), 'source': snapshot['source'], 'fetched_at': snapshot['fetched_at'],
                     'horses': [dict(name=h['NAME'], kind=kind, price=h.get('PRICE'), small=h.get('SYSTEM_LITTELE'),
                                     big=h.get('SYSTEM_BIG'), factors=sorted({factor for ancestor in h.get('ANCESTOR', []) for factor in factor_map.get(ancestor, [])})) for kind in ('stallion', 'broodmare') for h in snapshot['data'][kind]]})
             if path == '/api/backup':
@@ -219,6 +220,10 @@ class Handler(BaseHTTPRequestHandler):
                 preview = parse_workbook(body)
                 return self.send(200, preview if path.endswith('preview') else {'count': import_records(preview)})
             payload = json.loads(body)
+            if path == '/api/mcp/check-breeding':
+                if not isinstance(payload, dict) or set(payload) != {'sire_name', 'dam_name'}:
+                    raise ValueError('送信できるのは公開馬名2頭のみです。')
+                return self.send(200, mcp_reference.check_breeding(DATA, payload['sire_name'], payload['dam_name']))
             if path == '/api/catalog/refresh':
                 return self.send(410, {'error': '公開版では外部データの取得・更新機能を提供していません。'})
             if path == '/api/pedigree':

@@ -52,6 +52,8 @@ async function load() {
   horses = await api('horses');
   gameCatalog = await api('catalog');
   $('#catalog-state').textContent = gameCatalog.available ? `ローカルデータ日時：${new Date(gameCatalog.fetched_at).toLocaleString('ja-JP')} / 種牡馬${gameCatalog.horses.filter(h => h.kind === 'stallion').length}頭` : 'ローカルデータなし（外部取得機能なし）';
+  $('#mcp-check').disabled = !gameCatalog.mcp_enabled;
+  $('#mcp-state').textContent = gameCatalog.mcp_enabled ? '有効：手動で1組のみ照会。結果は24時間キャッシュします。' : '無効：利用する場合は BLOOD_MCP_ENABLED=1 を設定してサーバーを起動してください。';
   $('#login').hidden = true; $('#app').hidden = false;
   if (!byId(selected)) selected = horses.find(h => h.featured)?.id ?? horses[0]?.id ?? null;
   render();
@@ -175,3 +177,15 @@ $('#excel-file').onchange = async e => {
 $('#commit-import').onclick = async () => { if (!importFile || importBusy) return; importBusy = true; $('#commit-import').disabled = true; try { const r = await api('import/commit', importFile, true); await load(); $('#data-dialog').close(); $('#commit-import').hidden = true; toast(`${r.count}頭を取り込みました。`); } catch (err) { $('#data-error').textContent = err.message; } finally { importBusy = false; $('#commit-import').disabled = false; } };
 $('#restore').onclick = async () => { const file = $('#restore-file').files[0]; if (!file) { $('#data-error').textContent = 'JSONファイルを選択してください。'; return; } $('#restore').disabled = true; try { const r = await api('restore', JSON.parse(await file.text())); await load(); $('#data-dialog').close(); toast(`${r.count}頭を復元しました。`); } catch (err) { $('#data-error').textContent = err.message; } finally { $('#restore').disabled = false; } };
 load().catch(err => { if (err.message !== 'ログインしてください。') $('#login-error').textContent = err.message; });
+
+$('#mcp-form').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, button = $('#mcp-check');
+  if (!gameCatalog.mcp_enabled || button.disabled) return;
+  button.disabled = true; $('#mcp-result').textContent = '外部照会中…';
+  try {
+    const result = await api('mcp/check-breeding', {sire_name:form.elements.sire_name.value, dam_name:form.elements.dam_name.value});
+    $('#mcp-result').textContent = (result.cached ? '保存済みの結果（外部通信なし）\n' : '湯一路さんの公開MCPからの結果\n') + JSON.stringify(result, null, 2);
+  } catch (error) { $('#mcp-result').textContent = error.message; }
+  finally { button.disabled = !gameCatalog.mcp_enabled; }
+};

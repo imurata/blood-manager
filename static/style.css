@@ -7,3 +7,5 @@
 
 /* Keep each breeding condition checkbox beside its text. */
 .planner-filters .condition-group{grid-column:1/-1;min-width:0;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;display:flex;flex-wrap:wrap;gap:10px 16px}.condition-group legend{font-size:11px;color:var(--muted);padding:0 4px}.planner-filters .condition-group label{display:inline-flex;align-items:center;gap:6px;margin:0;white-space:nowrap;cursor:pointer}.planner-filters .condition-group input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;margin:0;padding:0}
+
+#mcp-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}#mcp-form{display:grid;gap:12px}
